@@ -1,0 +1,101 @@
+.register-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Poppins", sans-serif;
+  background:
+    linear-gradient(rgba(15, 12, 41, 0.65), rgba(36, 36, 62, 0.65)),
+    url("https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1920&q=80")
+      center / cover no-repeat;
+  perspective: 1200px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* floating 3D shapes in the background */
+.register-page::before,
+.register-page::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(2px);
+  animation: float 8s ease-in-out infinite;
+}
+.register-page::before {
+  width: 220px; height: 220px;
+  top: 10%; left: 12%;
+  background: radial-gradient(circle at 30% 30%, #8e7cff, #3a2d8f);
+}
+.register-page::after {
+  width: 160px; height: 160px;
+  bottom: 12%; right: 14%;
+  background: radial-gradient(circle at 30% 30%, #ff7eb3, #8f2d5a);
+  animation-delay: -4s;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-30px) rotate(15deg); }
+}
+
+.register-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  padding: 40px 35px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 20px;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+  transform: rotateX(4deg) rotateY(-6deg);
+  transition: transform 0.4s ease, box-shadow 0.4s ease;
+}
+.register-card:hover {
+  transform: rotateX(0deg) rotateY(0deg) translateY(-8px);
+  box-shadow: 0 35px 70px rgba(0, 0, 0, 0.6);
+}
+
+.register-card h2 {
+  font-weight: 700;
+  margin-bottom: 25px;
+  text-align: center;
+}
+
+.register-card .form-control {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #fff;
+  border-radius: 12px;
+  padding: 12px 15px;
+}
+.register-card .form-control::placeholder { color: rgba(255, 255, 255, 0.7); }
+.register-card .form-control:focus {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: #a99bff;
+  box-shadow: 0 0 0 3px rgba(169, 155, 255, 0.35);
+  color: #fff;
+}
+
+.register-card .btn-3d {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #7b5cff, #c44bff);
+  box-shadow: 0 6px 0 #4a2fb3, 0 12px 20px rgba(0, 0, 0, 0.4);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.register-card .btn-3d:hover { transform: translateY(-2px); }
+.register-card .btn-3d:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 #4a2fb3, 0 4px 8px rgba(0, 0, 0, 0.4);
+}
+
+.register-card a { color: #c9bfff; font-weight: 600; text-decoration: none; }
+.register-card a:hover { text-decoration: underline; }

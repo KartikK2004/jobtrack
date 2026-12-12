@@ -1,0 +1,21 @@
+body {
+  font-family: "Poppins", sans-serif;
+  background: #f4f6fb;
+}
+.app-navbar {
+  background: linear-gradient(135deg, #3a2d8f, #7b5cff);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+}
+.app-navbar .nav-link.active {
+  font-weight: 600;
+  border-bottom: 2px solid #fff;
+}
+.job-card {
+  border: none;
+  border-radius: 14px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.job-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 28px rgba(58, 45, 143, 0.25) !important;
+}
