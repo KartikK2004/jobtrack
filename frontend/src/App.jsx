@@ -6,6 +6,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Jobs from "./pages/Jobs";
 import Applications from "./pages/Applications";
+import Admin from "./pages/Admin";
 
 function App() {
   const { user } = useAuth();
@@ -46,7 +47,18 @@ function App() {
           </ProtectedRoute>
         }
       />
+
+      <Route
+  path="/admin"
+  element={
+    <ProtectedRoute adminOnly>
+      <Admin />
+    </ProtectedRoute>
+  }
+/>
     </Routes>
+
+    
 
     
   );

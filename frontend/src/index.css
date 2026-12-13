@@ -480,3 +480,49 @@ body {
   border-left: 4px solid #f5a524;
   border-radius: 8px;
 }
+
+/* ---------- Admin page ---------- */
+.admin-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 28px 32px;
+  color: #fff;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #0f172a, #312e81 55%, #5b3dd6);
+  box-shadow: 0 14px 30px rgba(49, 46, 129, 0.35);
+}
+
+.user-table thead th {
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  color: #8a8aa0;
+  border-bottom: 2px solid #eceaf7;
+}
+.user-table tbody tr {
+  transition: background 0.2s ease;
+}
+.user-table tbody tr:hover {
+  background: #f4f1ff;
+}
+.user-avatar {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fff;
+  border-radius: 50%;
+}
+.role-badge {
+  padding: 4px 14px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 20px;
+}
+.role-ADMIN { color: #6d28d9; background: #ede9fe; }
+.role-USER { color: #0f766e; background: #ccfbf1; }
