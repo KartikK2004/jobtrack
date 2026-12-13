@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
 import Layout from "../components/Layout";
+import { useAuth } from "../context/AuthContext";
 
 const emptyForm = { title: "", companyName: "", location: "", salary: "", jobLink: "" };
 
@@ -21,13 +22,18 @@ const daysAgo = (date) => {
   if (diff <= 0) return "Today";
   if (diff === 1) return "Yesterday";
   if (diff < 30) return `${diff} days ago`;
-  return new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric", month: "short", year: "numeric",
+  });
 };
 
 const isNew = (date) =>
   date && Date.now() - new Date(date).getTime() < 3 * 86400000;
 
 function Jobs() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
+
   const [jobs, setJobs] = useState([]);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -44,6 +50,7 @@ function Jobs() {
   const [applyingId, setApplyingId] = useState(null);
   const [appliedIds, setAppliedIds] = useState([]);
 
+  // Load jobs
   useEffect(() => {
     setLoading(true);
     api
@@ -58,6 +65,15 @@ function Jobs() {
       .finally(() => setLoading(false));
   }, [query, page, refresh]);
 
+  // Load the jobs this user has already applied to
+  useEffect(() => {
+    api
+      .get("/applications", { params: { page: 0, size: 500 } })
+      .then(({ data }) => setAppliedIds(data.content.map((a) => a.job?.id)))
+      .catch(() => {});
+  }, []);
+
+  // Auto-hide the toast
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 3500);
@@ -86,10 +102,18 @@ function Jobs() {
       setForm(emptyForm);
       setShowForm(false);
       setPage(0);
+      setQuery("");
+      setSearch("");
       setRefresh((r) => r + 1);
       setToast({ type: "success", text: "Job added successfully" });
     } catch (err) {
-      setToast({ type: "danger", text: err.response?.data?.message || "Could not add job" });
+      setToast({
+        type: "danger",
+        text:
+          err.response?.status === 403
+            ? "Only admins can add jobs"
+            : err.response?.data?.message || "Could not add job",
+      });
     } finally {
       setSaving(false);
     }
@@ -102,13 +126,15 @@ function Jobs() {
       setAppliedIds((ids) => [...ids, jobId]);
       setToast({ type: "success", text: "Applied! Track it on the Applications page." });
     } catch (err) {
-      if (err.response?.status === 409) setAppliedIds((ids) => [...ids, jobId]);
-      setToast({
-        type: "danger",
-        text:
-          err.response?.data?.message ||
-          "Could not apply. You may have already applied to this job.",
-      });
+      if (err.response?.status === 409) {
+        setAppliedIds((ids) => [...ids, jobId]);
+        setToast({ type: "danger", text: "You have already applied to this job." });
+      } else {
+        setToast({
+          type: "danger",
+          text: err.response?.data?.message || "Could not apply. Please try again.",
+        });
+      }
     } finally {
       setApplyingId(null);
     }
@@ -124,12 +150,14 @@ function Jobs() {
             {query ? ` matching "${query}"` : " available"}
           </p>
         </div>
-        <button className="btn btn-light fw-semibold" onClick={() => setShowForm(!showForm)}>
-          {showForm ? "✕ Close" : "+ Add Job"}
-        </button>
+        {isAdmin && (
+          <button className="btn btn-light fw-semibold" onClick={() => setShowForm(!showForm)}>
+            {showForm ? "✕ Close" : "+ Add Job"}
+          </button>
+        )}
       </div>
 
-      {showForm && (
+      {isAdmin && showForm && (
         <form className="panel mb-4 form-slide" onSubmit={handleAdd}>
           <h5 className="panel-title">Add a new job</h5>
           <div className="row g-3">
@@ -188,7 +216,11 @@ function Jobs() {
           <div className="empty-emoji">🗂️</div>
           <h5>No jobs found</h5>
           <p className="text-muted mb-0">
-            {query ? "Try a different title or company." : "Add the first job with the button above."}
+            {query
+              ? "Try a different title or company."
+              : isAdmin
+              ? "Add the first job with the button above."
+              : "No jobs have been posted yet. Please check back soon."}
           </p>
         </div>
       ) : (
@@ -200,6 +232,7 @@ function Jobs() {
               <div className="col-md-6 col-lg-4" key={job.id}>
                 <div className="job-tile">
                   {isNew(job.postedDate) && <span className="new-tag">NEW</span>}
+
                   <div className="d-flex align-items-center gap-3 mb-3">
                     <div className="company-avatar" style={{ background: colorFor(name) }}>
                       {initials(name)}
@@ -229,7 +262,11 @@ function Jobs() {
                         disabled={applied || applyingId === job.id}
                         onClick={() => handleApply(job.id)}
                       >
-                        {applied ? "✓ Applied" : applyingId === job.id ? "Applying..." : "Apply"}
+                        {applied
+                          ? "✓ Applied"
+                          : applyingId === job.id
+                          ? "Applying..."
+                          : "Apply"}
                       </button>
                     </div>
                   </div>
@@ -255,4 +292,4 @@ function Jobs() {
   );
 }
 
-export default Jobs;
+export default Jobs;git add .
