@@ -4,18 +4,45 @@ import Layout from "../components/Layout";
 
 const emptyForm = { title: "", companyName: "", location: "", salary: "", jobLink: "" };
 
+const AVATAR_COLORS = ["#4f6bff", "#17b8d9", "#f5a524", "#22c55e", "#ef4444", "#a855f7", "#ec4899"];
+
+const colorFor = (name = "") => {
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) % 997;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+};
+
+const initials = (name = "?") =>
+  name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+
+const daysAgo = (date) => {
+  if (!date) return null;
+  const diff = Math.floor((Date.now() - new Date(date).getTime()) / 86400000);
+  if (diff <= 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  if (diff < 30) return `${diff} days ago`;
+  return new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+};
+
+const isNew = (date) =>
+  date && Date.now() - new Date(date).getTime() < 3 * 86400000;
+
 function Jobs() {
   const [jobs, setJobs] = useState([]);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+  const [totalJobs, setTotalJobs] = useState(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [applyingId, setApplyingId] = useState(null);
+  const [appliedIds, setAppliedIds] = useState([]);
 
   useEffect(() => {
     setLoading(true);
@@ -24,16 +51,29 @@ function Jobs() {
       .then(({ data }) => {
         setJobs(data.content);
         setTotalPages(data.totalPages);
+        setTotalJobs(data.totalElements ?? data.content.length);
         setError("");
       })
       .catch(() => setError("Could not load jobs"))
       .finally(() => setLoading(false));
   }, [query, page, refresh]);
 
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
   const handleSearch = (e) => {
     e.preventDefault();
     setPage(0);
     setQuery(search.trim());
+  };
+
+  const clearSearch = () => {
+    setSearch("");
+    setQuery("");
+    setPage(0);
   };
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -47,24 +87,51 @@ function Jobs() {
       setShowForm(false);
       setPage(0);
       setRefresh((r) => r + 1);
+      setToast({ type: "success", text: "Job added successfully" });
     } catch (err) {
-      setError(err.response?.data?.message || "Could not add job");
+      setToast({ type: "danger", text: err.response?.data?.message || "Could not add job" });
     } finally {
       setSaving(false);
     }
   };
 
+  const handleApply = async (jobId) => {
+    setApplyingId(jobId);
+    try {
+      await api.post("/applications", { jobId });
+      setAppliedIds((ids) => [...ids, jobId]);
+      setToast({ type: "success", text: "Applied! Track it on the Applications page." });
+    } catch (err) {
+      if (err.response?.status === 409) setAppliedIds((ids) => [...ids, jobId]);
+      setToast({
+        type: "danger",
+        text:
+          err.response?.data?.message ||
+          "Could not apply. You may have already applied to this job.",
+      });
+    } finally {
+      setApplyingId(null);
+    }
+  };
+
   return (
     <Layout>
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2 className="mb-0">Jobs</h2>
-        <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
-          {showForm ? "Close" : "+ Add Job"}
+      <div className="jobs-hero mb-4">
+        <div>
+          <h2 className="mb-1">Find your next role 🚀</h2>
+          <p className="mb-0 opacity-75">
+            {totalJobs} job{totalJobs === 1 ? "" : "s"}
+            {query ? ` matching "${query}"` : " available"}
+          </p>
+        </div>
+        <button className="btn btn-light fw-semibold" onClick={() => setShowForm(!showForm)}>
+          {showForm ? "✕ Close" : "+ Add Job"}
         </button>
       </div>
 
       {showForm && (
-        <form className="card card-body mb-4 shadow-sm" onSubmit={handleAdd}>
+        <form className="panel mb-4 form-slide" onSubmit={handleAdd}>
+          <h5 className="panel-title">Add a new job</h5>
           <div className="row g-3">
             <div className="col-md-6">
               <input className="form-control" name="title" placeholder="Job title *"
@@ -87,59 +154,103 @@ function Jobs() {
                 value={form.jobLink} onChange={handleChange} />
             </div>
           </div>
-          <button className="btn btn-success mt-3 align-self-start" disabled={saving}>
+          <button className="btn btn-primary mt-3" disabled={saving}>
             {saving ? "Saving..." : "Save Job"}
           </button>
         </form>
       )}
 
-      <form className="input-group mb-4" onSubmit={handleSearch}>
-        <input className="form-control" placeholder="Search by job title or company..."
-          value={search} onChange={(e) => setSearch(e.target.value)} />
-        <button className="btn btn-outline-primary">Search</button>
+      <form className="search-bar mb-4" onSubmit={handleSearch}>
+        <span className="search-icon">🔍</span>
+        <input
+          placeholder="Search by job title or company..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {query && (
+          <button type="button" className="search-clear" onClick={clearSearch}>✕</button>
+        )}
+        <button className="search-btn">Search</button>
       </form>
 
       {error && <div className="alert alert-danger">{error}</div>}
 
       {loading ? (
-        <p className="text-muted">Loading...</p>
-      ) : jobs.length === 0 ? (
-        <p className="text-muted">No jobs found.</p>
-      ) : (
         <div className="row g-4">
-          {jobs.map((job) => (
-            <div className="col-md-6 col-lg-4" key={job.id}>
-              <div className="card job-card h-100 shadow-sm">
-                <div className="card-body d-flex flex-column">
-                  <h5 className="card-title">{job.title}</h5>
-                  <h6 className="text-primary">{job.company?.name}</h6>
-                  <p className="mb-1 text-muted">📍 {job.location || "Not specified"}</p>
-                  <p className="mb-1 text-muted">💰 {job.salary || "Not disclosed"}</p>
-                  {job.postedDate && (
-                    <small className="text-muted">Posted: {job.postedDate}</small>
-                  )}
-                  {job.jobLink && (
-                    <a href={job.jobLink} target="_blank" rel="noreferrer"
-                      className="btn btn-sm btn-outline-primary mt-auto align-self-start">
-                      View posting
-                    </a>
-                  )}
-                </div>
-              </div>
+          {[...Array(6)].map((_, i) => (
+            <div className="col-md-6 col-lg-4" key={i}>
+              <div className="job-tile skeleton-tile" />
             </div>
           ))}
+        </div>
+      ) : jobs.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-emoji">🗂️</div>
+          <h5>No jobs found</h5>
+          <p className="text-muted mb-0">
+            {query ? "Try a different title or company." : "Add the first job with the button above."}
+          </p>
+        </div>
+      ) : (
+        <div className="row g-4">
+          {jobs.map((job) => {
+            const name = job.company?.name || "Company";
+            const applied = appliedIds.includes(job.id);
+            return (
+              <div className="col-md-6 col-lg-4" key={job.id}>
+                <div className="job-tile">
+                  {isNew(job.postedDate) && <span className="new-tag">NEW</span>}
+                  <div className="d-flex align-items-center gap-3 mb-3">
+                    <div className="company-avatar" style={{ background: colorFor(name) }}>
+                      {initials(name)}
+                    </div>
+                    <div className="overflow-hidden">
+                      <h5 className="job-title mb-0">{job.title}</h5>
+                      <div className="company-name">{name}</div>
+                    </div>
+                  </div>
+
+                  <div className="chips mb-3">
+                    <span className="chip">📍 {job.location || "Not specified"}</span>
+                    <span className="chip chip-money">💰 {job.salary || "Not disclosed"}</span>
+                  </div>
+
+                  <div className="job-footer">
+                    <small className="text-muted">{daysAgo(job.postedDate)}</small>
+                    <div className="d-flex gap-2">
+                      {job.jobLink && (
+                        <a href={job.jobLink} target="_blank" rel="noreferrer"
+                          className="btn btn-sm btn-outline-secondary">
+                          View
+                        </a>
+                      )}
+                      <button
+                        className={`btn btn-sm ${applied ? "btn-success" : "btn-primary"}`}
+                        disabled={applied || applyingId === job.id}
+                        onClick={() => handleApply(job.id)}
+                      >
+                        {applied ? "✓ Applied" : applyingId === job.id ? "Applying..." : "Apply"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
       {totalPages > 1 && (
-        <div className="d-flex justify-content-center align-items-center gap-3 mt-4">
-          <button className="btn btn-outline-secondary" disabled={page === 0}
-            onClick={() => setPage(page - 1)}>Previous</button>
-          <span>Page {page + 1} of {totalPages}</span>
-          <button className="btn btn-outline-secondary" disabled={page + 1 >= totalPages}
-            onClick={() => setPage(page + 1)}>Next</button>
+        <div className="d-flex justify-content-center align-items-center gap-3 mt-5">
+          <button className="btn btn-outline-primary" disabled={page === 0}
+            onClick={() => setPage(page - 1)}>← Previous</button>
+          <span className="text-muted">Page {page + 1} of {totalPages}</span>
+          <button className="btn btn-outline-primary" disabled={page + 1 >= totalPages}
+            onClick={() => setPage(page + 1)}>Next →</button>
         </div>
       )}
+
+      {toast && <div className={`toast-msg toast-${toast.type}`}>{toast.text}</div>}
     </Layout>
   );
 }

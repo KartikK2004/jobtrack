@@ -5,6 +5,7 @@ import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Jobs from "./pages/Jobs";
+import Applications from "./pages/Applications";
 
 function App() {
   const { user } = useAuth();
@@ -36,7 +37,18 @@ function App() {
       {/* Redirects (keep this last) */}
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
+
+            <Route
+        path="/applications"
+        element={
+          <ProtectedRoute>
+            <Applications />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
+
+    
   );
 }
 

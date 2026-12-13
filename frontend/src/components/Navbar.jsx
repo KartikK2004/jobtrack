@@ -16,6 +16,7 @@ function Navbar() {
       <div className="navbar-nav me-auto">
         <NavLink className="nav-link" to="/dashboard">Dashboard</NavLink>
         <NavLink className="nav-link" to="/jobs">Jobs</NavLink>
+        <NavLink className="nav-link" to="/applications">Applications</NavLink>
         {user?.role === "ADMIN" && (
           <NavLink className="nav-link" to="/admin">Admin</NavLink>
         )}
