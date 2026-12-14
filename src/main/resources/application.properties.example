@@ -1,0 +1,21 @@
+spring.application.name=jobtrack
+
+# JDBC Connection
+spring.datasource.username=root
+spring.datasource.password=YOUR_PASSWORD
+spring.datasource.url=jdbc:mysql://localhost:3306/jobtrack?createDatabaseIfNotExist=true
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# Jpa Properties
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.open-in-view=false
+
+# JWT (secret must be at least 32 characters)
+jwt.secret=replace-with-a-long-random-string
+jwt.expiry-ms=86400000
+
+# default admin created on first run
+app.admin.email=admin@jobtrack.com
+app.admin.password=choose-an-admin-password
